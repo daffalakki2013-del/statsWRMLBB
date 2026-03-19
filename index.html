@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MLBB Winrate Calculator - Pro Version</title>
+    <style>
+        /* CSS MURNI - TIDAK BUTUH INTERNET UNTUK DESAIN */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: #0f172a;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Animasi Background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, #1e3a8a 0%, transparent 70%);
+            z-index: -1;
+            animation: move 15s infinite linear;
+        }
+
+        @keyframes move {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 30px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #60a5fa, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 2px solid #334155;
+            border-radius: 15px;
+            padding: 15px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-cols: 1fr 1fr;
+            gap: 15px;
+            margin-top: 25px;
+            display: none; /* Sembunyi diawal */
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            animation: zoomIn 0.4s ease-out;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .win { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2); }
+        .lose { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        .stat-card span {
+            display: block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .win span { color: #4ade80; }
+        .lose span { color: #f87171; }
+
+        .stat-card h2 { font-size: 28px; font-weight: 800; }
+
+        .summary {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #cbd5e1;
+            text-align: center;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .highlight { color: #60a5fa; font-weight: 600; }
+
+        /* Menghilangkan panah input */
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>WR CALCULATOR</h1>
+        <p class="subtitle">Analisis Statistik Match MLBB</p>
+
+        <div class="input-group">
+            <label>Total Match</label>
+            <input type="number" id="matchInput" placeholder="Contoh: 1500">
+        </div>
+
+        <div class="input-group">
+            <label>Winrate Saat Ini (%)</label>
+            <input type="number" id="wrInput" step="0.01" placeholder="Contoh: 55.45">
+        </div>
+
+        <div id="resultGrid" class="result-grid">
+            <div class="stat-card win">
+                <span>Menang</span>
+                <h2 id="wins">0</h2>
+            </div>
+            <div class="stat-card lose">
+                <span>Kalah</span>
+                <h2 id="loses">0</h2>
+            </div>
+        </div>
+
+        <div id="summaryBox" class="summary"></div>
+    </div>
+
+    <script>
+        const matchInput = document.getElementById('matchInput');
+        const wrInput = document.getElementById('wrInput');
+        const resultGrid = document.getElementById('resultGrid');
+        const summaryBox = document.getElementById('summaryBox');
+        const winEl = document.getElementById('wins');
+        const loseEl = document.getElementById('loses');
+
+        function calculate() {
+            const m = parseFloat(matchInput.value);
+            const w = parseFloat(wrInput.value);
+
+            if (m > 0 && w >= 0 && w <= 100) {
+                resultGrid.style.display = 'grid';
+                summaryBox.style.display = 'block';
+
+                const totalWins = Math.round((m * w) / 100);
+                const totalLoses = m - totalWins;
+
+                winEl.innerText = totalWins;
+                loseEl.innerText = totalLoses;
+
+                summaryBox.innerHTML = `Dari total <span class="highlight">${m}</span> pertandingan, kamu menang sebanyak <span class="highlight">${totalWins}</span> kali dan kalah <span class="highlight">${totalLoses}</span> kali.`;
+            } else {
+                resultGrid.style.display = 'none';
+                summaryBox.style.display = 'none';
+            }
+        }
+
+        matchInput.addEventListener('input', calculate);
+        wrInput.addEventListener('input', calculate);
+    </script>
+</body>
+</html>
+
